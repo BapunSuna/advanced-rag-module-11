@@ -2,12 +2,13 @@
 
 # 🛰️ Advanced RAG — Module 11
 
-**Five beginner-friendly Jupyter notebooks that take you inside the machinery of
+**Eight beginner-friendly Jupyter notebooks that take you inside the machinery of
 modern RAG systems** — from how vectors are compressed in a real vector database,
 to how LLM-powered caches and self-correcting graphs make retrieval-augmented
-generation faster, cheaper, and honest.
+generation faster, cheaper, and honest — and how to keep PII and prompt-injection
+attacks out of the pipeline.
 
-`Qdrant` · `RedisVL` · `LangGraph` · `OpenAI` · `Tavily`
+`Qdrant` · `RedisVL` · `LangGraph` · `OpenAI` · `Tavily` · `Presidio` · `PyTorch` · `AWS Bedrock`
 
 </div>
 
@@ -19,11 +20,13 @@ Retrieval-Augmented Generation is more than "embed documents, ask questions".
 Production RAG systems have to **fit vectors in RAM**, **avoid paying for the
 same LLM call twice**, and **notice when they are about to hallucinate**.
 
-This module teaches those three skills with five self-contained notebooks. Every
-notebook is runnable top-to-bottom in a fresh environment — no packages to
-import, no test suites, no configuration profiles. Each one shows the failure
-first, then builds the fix with a handful of lines of code, then measures the
-result **live** against real services.
+This module teaches those three skills with five self-contained notebooks — then
+adds a **guardrails & security** track (notebooks 06–08) that protects the pipeline:
+mask PII before it leaves the building, classify prompts for injection attacks, and
+enforce content policy with AWS Bedrock. Every notebook is runnable top-to-bottom
+in a fresh environment — no packages to import, no test suites, no configuration
+profiles. Each one shows the failure first, then builds the fix with a handful of
+lines of code, then measures the result **live** against real services.
 
 ## 📚 The Notebooks
 
@@ -34,9 +37,13 @@ result **live** against real services.
 | 03 | 🪞 `03_self_rag_beginner.ipynb` | Self-RAG: the LLM critiques its own draft and abstains when unsupported | Hallucination caught vs plain RAG |
 | 04 | 🔧 `04_corrective_rag_beginner.ipynb` | CRAG: grade retrieved docs, fall back to live **Tavily** web search when they fail | Wrong-source answers corrected at runtime |
 | 05 | 🧭 `05_adaptive_rag_beginner.ipynb` | Adaptive RAG: route each question — answer directly, retrieve, or decline | One graph, three question types, zero wasted retrieval |
+| 06 | 🎭 `06_presidio_pii.ipynb` | Microsoft Presidio: detect & mask PII — replace, mask, hash, encrypt-and-restore | Sensitive prompts masked before they ever reach an LLM |
+| 07 | 🛡️ `07_prompt_guard.ipynb` | Meta Prompt Guard (PyTorch): classify prompts as benign / injection / jailbreak | Attacks blocked in front of a live LLM call |
+| 08 | 🚧 `08_bedrock_guardrails.ipynb` | AWS Bedrock Guardrails: content filters, denied topics, PII blocking, contextual grounding | Managed policy layer screening prompts & answers |
 
 > 💡 **Suggested order is the numbering.** Notebooks 01–02 build the
-> cost-and-retrieval intuition that 03–05 spend.
+> cost-and-retrieval intuition that 03–05 spend; 06–08 then secure the whole
+> pipeline. The security notebooks (06–08) need **no Docker services**.
 
 ## 🧠 What you will learn
 
@@ -50,6 +57,12 @@ result **live** against real services.
   via `add_conditional_edges`
 - 🧭 **Adaptive RAG** — route at `START`: chat / retrieve / decline, so every
   question gets (and only gets) the pipeline it needs
+- 🎭 **PII masking** — Presidio analyzers + anonymizers: placeholders, hashes for
+  stable pseudonyms, and reversible encrypt → LLM → decrypt round trips
+- 🛡️ **Prompt-injection defense** — Prompt Guard as a PyTorch classifier:
+  thresholds, 512-token chunking for long documents, v1 vs v2, speed vs accuracy
+- 🚧 **Managed guardrails** — Bedrock guardrails: five policy types, `apply_guardrail`
+  for any text, and a mechanical grounding score for RAG answers
 
 ## 🛠️ Prerequisites
 
@@ -58,8 +71,10 @@ result **live** against real services.
 | 🐍 Python **3.10+** | all notebooks | managed by `uv` |
 | 🚀 [`uv`](https://docs.astral.sh/uv/) | all notebooks | package + environment manager |
 | 🐳 Docker | notebooks 01, 02 | Qdrant + Redis via `docker compose` |
-| 🔑 `OPENAI_API_KEY` | notebooks 02–05 | live LLM + embedding calls |
+| 🔑 `OPENAI_API_KEY` | notebooks 02–07 | live LLM + embedding calls |
 | 🌐 `TAVILY_API_KEY` | notebook 04 | free tier at [tavily.com](https://www.tavily.com/) |
+| 🤗 `HF_TOKEN` | notebook 07 | free; accept the Llama license on the [model page](https://huggingface.co/meta-llama/Prompt-Guard-86M) first |
+| ☁️ AWS credentials | notebook 08 | `bedrock:*` + `InvokeModel` permissions; small per-unit cost, everything is cleaned up in-notebook |
 
 ## ⚙️ Setup
 
@@ -96,11 +111,14 @@ cp .env.example .env
 
 The `.env` file is gitignored — never commit it. 🔒
 
-### 4️⃣ Start the databases (notebooks 01 & 02)
+### 4️⃣ Start the databases (notebooks 01 & 02 only)
 
 ```bash
 docker compose up -d        # Qdrant on :6335, Redis on :16380
 ```
+
+> Notebooks 06–08 need no local services — Presidio runs locally, Prompt Guard
+> models download to your machine, and Bedrock is a cloud API.
 
 ### 5️⃣ Launch Jupyter
 
@@ -130,6 +148,12 @@ Ports are chosen to avoid clashing with a local Qdrant (`6333`) or Redis
 - 🌐 Notebook 04 calls the real Tavily API — modest usage stays on the free tier.
 - 🧲 The embedding model in notebook 02 (`redis/langcache-embed-v2`) downloads
   once and is cached afterwards.
+- 🧠 Notebook 06 downloads the `en_core_web_lg` spaCy model (~400 MB) on first run.
+- 🤗 Notebook 07 downloads three gated Meta classifiers (v1 86M, v2 86M, v2 22M —
+  a few hundred MB total) after you accept each model's Llama license.
+- ☁️ Notebook 08 creates real AWS resources and deletes them in its final cell —
+  run the cleanup cell even if you stop mid-notebook. Screening costs a few cents
+  at most; the model used is the inexpensive `amazon.nova-micro`.
 
 ## 🤝 Contributing
 
