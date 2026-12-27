@@ -28,6 +28,10 @@ in a fresh environment — no packages to import, no test suites, no configurati
 profiles. Each one shows the failure first, then builds the fix with a handful of
 lines of code, then measures the result **live** against real services.
 
+A closing **multi-vector retrieval** notebook (09) goes back to the search layer:
+one BGE-M3 model, three representations (dense + sparse + ColBERT), stored in a
+single Qdrant collection and fused with hybrid search.
+
 ## 📚 The Notebooks
 
 | # | Notebook | What it teaches | Key measured result |
@@ -40,10 +44,12 @@ lines of code, then measures the result **live** against real services.
 | 06 | 🎭 `06_presidio_pii.ipynb` | Microsoft Presidio: detect & mask PII — replace, mask, hash, encrypt-and-restore | Sensitive prompts masked before they ever reach an LLM |
 | 07 | 🛡️ `07_prompt_guard.ipynb` | Meta Prompt Guard (PyTorch): classify prompts as benign / injection / jailbreak | Attacks blocked in front of a live LLM call |
 | 08 | 🚧 `08_bedrock_guardrails.ipynb` | AWS Bedrock Guardrails: content filters, denied topics, PII blocking, contextual grounding | Managed policy layer screening prompts & answers |
+| 09 | 🔱 `09_bge_m3_multivector.ipynb` | BGE-M3: dense + sparse + ColBERT multi-vector in one Qdrant collection; hybrid prefetch + MaxSim rerank | Three retrievers compared live, then a mini-RAG answer |
 
 > 💡 **Suggested order is the numbering.** Notebooks 01–02 build the
 > cost-and-retrieval intuition that 03–05 spend; 06–08 then secure the whole
-> pipeline. The security notebooks (06–08) need **no Docker services**.
+> pipeline; 09 returns to retrieval with multi-vector search. Only notebooks
+> 01, 02 and 09 need Docker services.
 
 ## 🧠 What you will learn
 
@@ -70,7 +76,7 @@ lines of code, then measures the result **live** against real services.
 |-------------|-----------|-------|
 | 🐍 Python **3.10+** | all notebooks | managed by `uv` |
 | 🚀 [`uv`](https://docs.astral.sh/uv/) | all notebooks | package + environment manager |
-| 🐳 Docker | notebooks 01, 02 | Qdrant + Redis via `docker compose` |
+| 🐳 Docker | notebooks 01, 02, 09 | Qdrant + Redis via `docker compose` |
 | 🔑 `OPENAI_API_KEY` | notebooks 02–07 | live LLM + embedding calls |
 | 🌐 `TAVILY_API_KEY` | notebook 04 | free tier at [tavily.com](https://www.tavily.com/) |
 | 🤗 `HF_TOKEN` | notebook 07 | free; accept the Llama license on the [model page](https://huggingface.co/meta-llama/Prompt-Guard-86M) first |
@@ -132,7 +138,7 @@ Open any notebook and run all cells top to bottom. ▶️
 
 | Service | Image | Host port | Used by |
 |---------|-------|-----------|---------|
-| Qdrant | `qdrant/qdrant:v1.20.4` | `localhost:6335` | notebook 01 |
+| Qdrant | `qdrant/qdrant:v1.20.4` | `localhost:6335` | notebooks 01, 09 |
 | Redis | `redis:8.4.10` | `localhost:16380` | notebook 02 |
 
 Ports are chosen to avoid clashing with a local Qdrant (`6333`) or Redis
@@ -154,6 +160,8 @@ Ports are chosen to avoid clashing with a local Qdrant (`6333`) or Redis
 - ☁️ Notebook 08 creates real AWS resources and deletes them in its final cell —
   run the cleanup cell even if you stop mid-notebook. Screening costs a few cents
   at most; the model used is the inexpensive `amazon.nova-micro`.
+- 🔱 Notebook 09 downloads the `BAAI/bge-m3` embedding model (~2.3 GB, one time,
+  not gated) and runs it on CPU — no GPU needed.
 
 ## 🤝 Contributing
 
